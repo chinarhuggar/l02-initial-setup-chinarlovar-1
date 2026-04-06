@@ -1,8 +1,8 @@
 ---
 title: "L02 Initial Setup"
 subtitle: "Data Science 3 with R (STAT 301-3)"
-author: "YOUR NAME"
-pagetitle: "L02 YOUR NAME"
+author: "Zalal Ahmad"
+pagetitle: "L02 Zalal Ahmad"
 date: today
 
 format:
@@ -28,9 +28,8 @@ citation-location: margin
 
 ## Github Repo Link
 
-To link to your github **repo**sitory, appropriately edit the example link below. Meaning replace `https://your-github-repo-url` with your github repo url. Suggest verifying the link works before submitting.
 
-[https://your-github-repo-url](https://your-github-repo-url)
+[Zalal Ahmad's L02 Github Link](https://github.com/stat301-3-2026-spring/l02-initial-setup-chinarlovar-1)
 
 :::
 
