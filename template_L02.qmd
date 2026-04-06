@@ -1,0 +1,316 @@
+---
+title: "L02 Initial Setup"
+subtitle: "Data Science 3 with R (STAT 301-3)"
+author: "YOUR NAME"
+pagetitle: "L02 YOUR NAME"
+date: today
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 4
+    toc-location: left
+    embed-resources: true
+    code-fold: false
+    link-external-newwindow: true
+
+execute:
+  warning: false
+
+from: markdown+emoji
+reference-location: margin
+citation-location: margin 
+---
+
+
+::: {.callout-tip icon=false}
+
+## Github Repo Link
+
+To link to your github **repo**sitory, appropriately edit the example link below. Meaning replace `https://your-github-repo-url` with your github repo url. Suggest verifying the link works before submitting.
+
+[https://your-github-repo-url](https://your-github-repo-url)
+
+:::
+
+
+## Overview
+
+The goal of this lab is to revisit data splitting. This includes advanced techniques in data spending and transformations/balancing of the outcome variable.
+
+## Exercises
+
+### Exercise 1
+
+For this exercise, we will be using the `diabetes` dataset^[Kaggle Pima Indians Diabetes Dataset ([see website](https://www.kaggle.com/datasets/uciml/pima-indians-diabetes-database?select=diabetes.csv))] found in the `\data` directory. Take a moment to read the variable definitions in `diabetes_codebook.txt`.
+
+::: {.callout-note icon="false"}
+## Prediction goal
+
+The objective of the dataset is to diagnostically predict whether or not a patient has diabetes (`diabetes`), based on certain diagnostic measurements included in the dataset.
+
+:::
+
+#### Task 1
+
+Begin by loading the data and making sure that it is minimally prepared for fitting models. At minimum we should check that the data is being read in correctly, variables are being typed correctly. Re-type any variables, if needed. Remove any missingness in the **outcome variable only**. Inspect and describe the distribution of the response/target variable. Are there any issues? What is the ratio of the majority to minority classes?
+
+::: {.callout-tip icon="false"}
+## Solution
+
+YOUR SOLUTION HERE
+
+:::
+
+
+#### Task 2
+
+Is upsampling or downsampling more appropriate and why?
+
+::: {.callout-tip icon="false"}
+## Solution
+
+YOUR SOLUTION HERE
+
+:::
+
+
+#### Task 3
+
+Perform an initial split (70/30) of the dataset into training and testing sets using the `rsample` package. How many observations are in your training and testing datasets?
+
+::: {.callout-tip icon="false"}
+## Solution
+
+YOUR SOLUTION HERE
+
+:::
+
+
+#### Task 4
+
+Create a recipe to upsample the training dataset using the appropriate method from the `themis` package. Use `seed = 3013`. Use `prep()` and `bake()` to inspect the output and verify that the recipe correctly balances the classes.
+
+Why are we only balancing the training dataset here?
+
+::: {.callout-tip icon="false"}
+## Solution
+
+YOUR SOLUTION HERE
+
+:::
+
+
+Why are we only balancing the training dataset here?
+
+::: {.callout-tip icon="false"}
+## Solution
+
+YOUR SOLUTION HERE
+
+:::
+
+
+#### Task 5
+
+Fold the training data using repeated V-fold cross-validation (5 folds & 3 repeats). Use stratified sampling when folding the data. Be sure to save your training, testing, and folds to an appropriate directory/folder.
+
+::: {.callout-tip icon="false"}
+## Solution
+
+YOUR SOLUTION HERE
+
+:::
+
+
+#### Task 6
+
+Which dataset did you choose to fold in Task 5 and why? How will the recipe in Task 4 be used when fitting models with cross-validation?
+
+::: {.callout-tip icon="false"}
+## Solution
+
+YOUR SOLUTION HERE
+
+:::
+
+### Exercise 2
+
+For this exercise, we will be using the `credit_fraud` dataset^[Kaggle Credit Card Fraud ([see website](https://www.kaggle.com/datasets/joebeachcapital/credit-card-fraud/data))] found in the `\data` directory. Take a moment to read the variable definitions in `credit_fraud_codebook.txt`.
+
+::: {.callout-note icon="false"}
+## Prediction goal
+
+The objective is to predict whether or not a credit card transaction was a fraud (`class`).
+
+:::
+
+
+#### Task 1
+
+Begin by loading the data and making sure that it is minimally prepared for fitting models. At minimum we should check that the data is being read in correctly, variables are being typed correctly. Re-type any variables, if needed. Remove any missingness in the **outcome variable only**. Inspect and describe the distribution of the response/target variable. Are there any issues? What is the ratio of the majority to minority classes?
+
+::: {.callout-tip icon="false"}
+## Solution
+
+YOUR SOLUTION HERE
+
+:::
+
+#### Task 2
+
+This dataset is *huge*!^[Given our computational resources and experience.] For purposes of our class, and computational resources, downsample the dataset so that the two classes are at a 10:1 ratio. How many observations are in the new dataset?
+
+::: {.callout-tip icon="false"}
+## Solution
+
+YOUR SOLUTION HERE
+
+:::
+
+#### Task 3
+
+Perform an initial split (80/20) of the dataset into training and testing sets using the `rsample` package.
+
+::: {.callout-tip icon="false"}
+## Solution
+
+YOUR SOLUTION HERE
+
+:::
+
+#### Task 4
+
+A dataset does not have to be perfectly balanced 1:1. As a rule of thumb, a dataset is considered imbalanced if the ratio of majority to minority is over 10:1. Deciding what ratio to upsample/downsample to can be considered a type of tuning. Maybe we wanted a slightly more balanced dataset but did not want to reduce the number of observations any further. 
+
+Create a new recipe that downsamples the training dataset such that the class imbalance ratio is 4:1. Use `seed = 3013`. Use `prep()` and `bake()` to verify the recipe produces the desired ratio. Be sure to save your recipe to an appropriate directory/folder.
+
+::: {.callout-tip icon="false"}
+## Solution
+
+YOUR SOLUTION HERE
+
+:::
+
+
+#### Task 5
+
+Fold the training data using repeated V-fold cross-validation (5 folds & 3 repeats) and stratification. Be sure to save your training, testing, and folds to an appropriate directory/folder.
+
+::: {.callout-tip icon="false"}
+## Solution
+
+YOUR SOLUTION HERE
+
+:::
+
+
+### Exercise 3
+
+For this exercise, we will be using the `rideshare` dataset^[Kaggle Uber & Lyft Dataset ([see website](https://www.kaggle.com/datasets/brllrb/uber-and-lyft-dataset-boston-ma))] found in the `\data` directory. Take a moment to read the variable definitions in `rideshare_codebook.txt`.
+
+::: {.callout-note icon="false"}
+## Prediction goal
+
+The objective is to predict the `price` of an Uber & Lyft rideshare.
+
+:::
+
+#### Task 1
+
+Begin by loading the data and making sure that it is minimally prepared for fitting models. At minimum we should check that the data is being read in correctly, variables are being typed correctly. Re-type any variables, if needed. Remove any missingness in the **outcome variable only**. Inspect and describe the distribution of the response/target variable. 
+
+*Don't transform the response variable yet!*
+
+::: {.callout-tip icon="false"}
+## Solution
+
+YOUR SOLUTION HERE
+
+:::
+
+
+#### Task 2
+
+This dataset is *huge*!^[Given our computational resources and experience.] For purposes of our class, and computational resources, the ideal dataset size is between 30k-50k. Downsample the dataset to 40k observations using `seed = 1234`.
+
+::: {.callout-tip icon="false"}
+## Solution
+
+YOUR SOLUTION HERE
+
+:::
+
+#### Task 3
+
+We are not sure the optimal transformation for `price` so will instead opt to use either a Yeo-Johnson or Box-Cox transformation (you can technically use either because there are no negative values in price). This requires finding an optimal *lambda*, which means we need to split our data first to prevent data leakage. 
+
+Perform an initial split (80/20) of the dataset into training and testing sets using the `rsample` package. Use stratification with the default number of strata. Use `seed = 3013`.
+
+::: {.callout-tip icon="false"}
+## Solution
+
+YOUR SOLUTION HERE
+
+:::
+
+
+#### Task 4
+
+Fold the training data using repeated V-fold cross-validation (5 folds & 3 repeats) and stratification. Be sure to save your training, testing, and folds to an appropriate directory/folder.
+
+::: {.callout-tip icon="false"}
+## Solution
+
+YOUR SOLUTION HERE
+
+:::
+
+#### Task 5
+
+Create a recipe that applies a Yeo-Johnson transformation to `price` using `step_YeoJohnson()`. Set `skip = TRUE` for this step and explain why it is necessary. Include appropriate preprocessing steps for the predictors.
+
+::: {.callout-tip icon="false"}
+## Solution
+
+YOUR SOLUTION HERE
+
+:::
+
+#### Task 6
+
+Fit a linear regression using a workflow with your recipe and folds from Tasks 5 and 4. Use `control_resamples(save_pred = TRUE, extract = extract_recipe)`.
+
+Is the RMSE from `collect_metrics()` meaningful here? Explain.
+
+::: {.callout-tip icon="false"}
+## Solution
+
+YOUR SOLUTION HERE
+
+:::
+
+#### Task 7
+
+Use `.extracts` from Task 6 to retrieve the per-fold lambda values. Comment on how lambda varies across folds and repeats. Then use these per-fold lambdas along with `collect_predictions()` to compute the CV RMSE on the original `price` scale. Report the per-fold RMSE values and the mean.
+
+::: {.callout-tip icon="false"}
+## Solution
+
+YOUR SOLUTION HERE
+
+:::
+
+#### Task 8
+
+Fit the final model on the full training data. Extract the lambda from the fitted recipe and use it to inverse-transform predictions on the test set. Create columns `price_transformed` and `pred_original`.
+
+Report the RMSE on both scales and provide an appropriate visualization comparing observed to predicted values on both scales.
+
+::: {.callout-tip icon="false"}
+## Solution
+
+YOUR SOLUTION HERE
+
+:::
