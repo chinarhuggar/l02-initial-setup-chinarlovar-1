@@ -28,7 +28,6 @@ citation-location: margin
 
 ## Github Repo Link
 
-
 [Zalal Ahmad's L02 Github Link](https://github.com/stat301-3-2026-spring/l02-initial-setup-chinarlovar-1)
 
 :::
@@ -45,9 +44,10 @@ The goal of this lab is to revisit data splitting. This includes advanced techni
 For this exercise, we will be using the `diabetes` dataset^[Kaggle Pima Indians Diabetes Dataset ([see website](https://www.kaggle.com/datasets/uciml/pima-indians-diabetes-database?select=diabetes.csv))] found in the `\data` directory. Take a moment to read the variable definitions in `diabetes_codebook.txt`.
 
 ::: {.callout-note icon="false"}
+
 ## Prediction goal
 
-The objective of the dataset is to diagnostically predict whether or not a patient has diabetes (`diabetes`), based on certain diagnostic measurements included in the dataset.
+The objective of the dataset is to diagnostically predict whether or not a patient has diabetes (`Diabetes`), based on certain diagnostic measurements included in the dataset.
 
 :::
 
@@ -56,9 +56,54 @@ The objective of the dataset is to diagnostically predict whether or not a patie
 Begin by loading the data and making sure that it is minimally prepared for fitting models. At minimum we should check that the data is being read in correctly, variables are being typed correctly. Re-type any variables, if needed. Remove any missingness in the **outcome variable only**. Inspect and describe the distribution of the response/target variable. Are there any issues? What is the ratio of the majority to minority classes?
 
 ::: {.callout-tip icon="false"}
+
 ## Solution
 
-YOUR SOLUTION HERE
+```{r} 
+#| code-fold: TRUE
+#| label: ex1-task1
+
+library(tidyverse)
+library(tidymodels)
+library(themis)
+library(here)
+
+tidymodels_prefer()
+
+# Load data
+load(here("data", "diabetes.rda"))
+
+glimpse(diabetes)
+
+# Retype outcome as factor
+diabetes <- diabetes |>
+  mutate(Diabetes = as.factor(Diabetes))
+
+# Remove missingness in outcome only
+diabetes <- diabetes |>
+  filter(!is.na(Diabetes))
+
+# Inspect distribution
+ggplot(diabetes, aes(Diabetes)) +
+  geom_bar() +
+  labs(
+    title = "Distribution of Diabetes Outcome",
+    x = "Diabetes (0 = No, 1 = Yes)",
+    y = "Count"
+  )
+
+diabetes |> count(Diabetes)
+
+# Majority:minority ratio
+diabetes_counts <- diabetes |> count(Diabetes)
+
+majority <- max(diabetes_counts$n)
+minority <- min(diabetes_counts$n)
+
+majority / minority
+```
+
+The outcome variable `Diabetes` is binary (0 = no diabetes, 1 = diabetes). The dataset has 768 observations with no missingness in the outcome. The distribution is imbalanced: the majority class (0, no diabetes) has 500 observations and the minority class (1, diabetes) has 268 observations, giving a majority-to-minority ratio of approximately 1.87:1. While this is below the 10:1 threshold typically considered problematic, there is still a moderate imbalance worth addressing.
 
 :::
 
@@ -68,9 +113,10 @@ YOUR SOLUTION HERE
 Is upsampling or downsampling more appropriate and why?
 
 ::: {.callout-tip icon="false"}
+
 ## Solution
 
-YOUR SOLUTION HERE
+Upsampling is more appropriate here. The dataset has only 768 observations total, with 268 in the minority class. Downsampling the majority class to match the minority would reduce the training data to just 536 observations, discarding nearly a third of the data we have available. Since we cannot afford to lose that information with such a small dataset, upsampling the minority class to match the majority is the better choice: it inflates the minority class without throwing away any majority observations.
 
 :::
 
@@ -80,9 +126,25 @@ YOUR SOLUTION HERE
 Perform an initial split (70/30) of the dataset into training and testing sets using the `rsample` package. How many observations are in your training and testing datasets?
 
 ::: {.callout-tip icon="false"}
+
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+#| code-fold: TRUE
+#| label: ex1-task3
+
+set.seed(3013)
+
+diabetes_split <- initial_split(diabetes, prop = 0.7, strata = Diabetes)
+
+diabetes_train <- training(diabetes_split)
+diabetes_test  <- testing(diabetes_split)
+
+nrow(diabetes_train)
+nrow(diabetes_test)
+```
+
+The training dataset contains 537 observations and the testing dataset contains 231 observations.
 
 :::
 
@@ -94,9 +156,30 @@ Create a recipe to upsample the training dataset using the appropriate method fr
 Why are we only balancing the training dataset here?
 
 ::: {.callout-tip icon="false"}
+
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+#| code-fold: TRUE
+#| label: ex1-task4
+
+recipe_up <- recipe(Diabetes ~ ., data = diabetes_train) |>
+  step_upsample(
+    Diabetes,
+    over_ratio = 1,
+    seed = 3013,
+    skip = TRUE
+  )
+
+# Prep and bake to verify class balance
+tmp <- recipe_up |>
+  prep() |>
+  bake(new_data = NULL)
+
+tmp |> count(Diabetes)
+```
+
+The recipe correctly balances the classes to a 1:1 ratio in the training data.
 
 :::
 
@@ -104,9 +187,10 @@ YOUR SOLUTION HERE
 Why are we only balancing the training dataset here?
 
 ::: {.callout-tip icon="false"}
+
 ## Solution
 
-YOUR SOLUTION HERE
+We only balance the training dataset because the test set is meant to simulate real-world, unseen data, which will be imbalanced in practice. If we balanced the test set, we would get an overly optimistic picture of model performance that does not reflect how the model will behave on real data. Balancing is purely a training-time technique to help the model learn from the minority class more effectively; it should never influence how we evaluate the model.
 
 :::
 
@@ -116,9 +200,26 @@ YOUR SOLUTION HERE
 Fold the training data using repeated V-fold cross-validation (5 folds & 3 repeats). Use stratified sampling when folding the data. Be sure to save your training, testing, and folds to an appropriate directory/folder.
 
 ::: {.callout-tip icon="false"}
+
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+#| code-fold: TRUE
+#| label: ex1-task5
+
+diabetes_folds <- vfold_cv(
+  diabetes_train,
+  v = 5,
+  repeats = 3,
+  strata = Diabetes
+)
+
+# Save out
+save(diabetes_train, file = here("exercise_1", "diabetes_train.rda"))
+save(diabetes_test,  file = here("exercise_1", "diabetes_test.rda"))
+save(diabetes_folds, file = here("exercise_1", "diabetes_folds.rda"))
+save(recipe_up,      file = here("exercise_1", "recipe_up.rda"))
+```
 
 :::
 
@@ -128,9 +229,12 @@ YOUR SOLUTION HERE
 Which dataset did you choose to fold in Task 5 and why? How will the recipe in Task 4 be used when fitting models with cross-validation?
 
 ::: {.callout-tip icon="false"}
+
 ## Solution
 
-YOUR SOLUTION HERE
+We fold the original, unbalanced training dataset, not the upsampled version. This is because upsampling should be applied separately within each fold during cross-validation, not before folding. If we folded the already-upsampled data, duplicate observations would be spread across folds, meaning the same synthetic observations could appear in both the analysis and assessment sets. This would cause data leakage and produce overly optimistic cross-validation estimates.
+
+The recipe handles this correctly: because `step_upsample()` has `skip = TRUE`, it is applied only when `bake(new_data = NULL)` is called (i.e., on the training analysis set within each fold), and is skipped when predicting on the assessment set. This means each fold trains on a balanced version of its analysis set and evaluates on the natural, unbalanced assessment set, which is exactly what we want.
 
 :::
 
@@ -139,6 +243,7 @@ YOUR SOLUTION HERE
 For this exercise, we will be using the `credit_fraud` dataset^[Kaggle Credit Card Fraud ([see website](https://www.kaggle.com/datasets/joebeachcapital/credit-card-fraud/data))] found in the `\data` directory. Take a moment to read the variable definitions in `credit_fraud_codebook.txt`.
 
 ::: {.callout-note icon="false"}
+
 ## Prediction goal
 
 The objective is to predict whether or not a credit card transaction was a fraud (`class`).
@@ -151,9 +256,46 @@ The objective is to predict whether or not a credit card transaction was a fraud
 Begin by loading the data and making sure that it is minimally prepared for fitting models. At minimum we should check that the data is being read in correctly, variables are being typed correctly. Re-type any variables, if needed. Remove any missingness in the **outcome variable only**. Inspect and describe the distribution of the response/target variable. Are there any issues? What is the ratio of the majority to minority classes?
 
 ::: {.callout-tip icon="false"}
+
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+#| code-fold: TRUE
+#| label: ex2-task1
+
+load(here("data", "credit_fraud.rda"))
+
+glimpse(credit)
+
+# Retype outcome as factor
+credit <- credit |>
+  mutate(class = as.factor(class))
+
+# Remove missingness in outcome only
+credit <- credit |>
+  filter(!is.na(class))
+
+# Inspect distribution
+ggplot(credit, aes(class)) +
+  geom_bar() +
+  labs(
+    title = "Distribution of Fraud Class",
+    x = "Class (0 = Legitimate, 1 = Fraud)",
+    y = "Count"
+  )
+
+credit |> count(class)
+
+# Majority:minority ratio
+fraud_counts <- credit |> count(class)
+
+majority <- max(fraud_counts$n)
+minority <- min(fraud_counts$n)
+
+majority / minority
+```
+
+The outcome variable `class` is binary (0 = legitimate, 1 = fraud). The dataset is extremely imbalanced: the vast majority of transactions are legitimate, with only 492 fraud cases out of 284,807 total observations; a majority-to-minority ratio of approximately 578:1. This severe imbalance means the dataset needs significant rebalancing before modeling; a naive model that predicts all transactions as legitimate would achieve over 99% accuracy while being entirely useless for fraud detection.
 
 :::
 
@@ -162,9 +304,29 @@ YOUR SOLUTION HERE
 This dataset is *huge*!^[Given our computational resources and experience.] For purposes of our class, and computational resources, downsample the dataset so that the two classes are at a 10:1 ratio. How many observations are in the new dataset?
 
 ::: {.callout-tip icon="false"}
+
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+#| code-fold: TRUE
+#| label: ex2-task2
+
+minority_label <- fraud_counts |> slice_min(n, n = 1) |> pull(class)
+majority_label <- fraud_counts |> slice_max(n, n = 1) |> pull(class)
+n_minority     <- fraud_counts |> slice_min(n, n = 1) |> pull(n)
+
+set.seed(3013)
+
+credit_small <- bind_rows(
+  credit |> filter(class == minority_label),
+  credit |> filter(class == majority_label) |> slice_sample(n = n_minority * 10)
+)
+
+credit_small |> count(class)
+nrow(credit_small)
+```
+
+The new dataset contains 5,412 observations (492 fraud + 4,920 legitimate), at a 10:1 majority-to-minority ratio.
 
 :::
 
@@ -173,22 +335,62 @@ YOUR SOLUTION HERE
 Perform an initial split (80/20) of the dataset into training and testing sets using the `rsample` package.
 
 ::: {.callout-tip icon="false"}
+
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+#| code-fold: TRUE
+#| label: ex2-task3
+
+set.seed(3013)
+
+fraud_split <- initial_split(credit_small, prop = 0.8, strata = class)
+
+fraud_train <- training(fraud_split)
+fraud_test  <- testing(fraud_split)
+
+nrow(fraud_train)
+nrow(fraud_test)
+```
 
 :::
 
 #### Task 4
 
-A dataset does not have to be perfectly balanced 1:1. As a rule of thumb, a dataset is considered imbalanced if the ratio of majority to minority is over 10:1. Deciding what ratio to upsample/downsample to can be considered a type of tuning. Maybe we wanted a slightly more balanced dataset but did not want to reduce the number of observations any further. 
+A dataset does not have to be perfectly balanced 1:1. As a rule of thumb, a dataset is considered imbalanced if the ratio of majority to minority is over 10:1. Deciding what ratio to upsample/downsample to can be considered a type of tuning. Maybe we wanted a slightly more balanced dataset but did not want to reduce the number of observations any further.
 
 Create a new recipe that downsamples the training dataset such that the class imbalance ratio is 4:1. Use `seed = 3013`. Use `prep()` and `bake()` to verify the recipe produces the desired ratio. Be sure to save your recipe to an appropriate directory/folder.
 
 ::: {.callout-tip icon="false"}
+
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+#| code-fold: TRUE
+#| label: ex2-task4
+
+recipe_down <- recipe(class ~ ., data = fraud_train) |>
+  step_downsample(
+    class,
+    under_ratio = 4,
+    seed = 3013,
+    skip = TRUE
+  )
+
+# Prep and bake to verify desired ratio
+tmp <- recipe_down |>
+  prep() |>
+  bake(new_data = NULL)
+
+tmp |> count(class)
+
+# Save out
+save(fraud_train,  file = here("exercise_2", "fraud_train.rda"))
+save(fraud_test,   file = here("exercise_2", "fraud_test.rda"))
+save(recipe_down,  file = here("exercise_2", "recipe_down.rda"))
+```
+
+The recipe correctly produces a 4:1 majority-to-minority ratio in the baked training data.
 
 :::
 
@@ -198,9 +400,22 @@ YOUR SOLUTION HERE
 Fold the training data using repeated V-fold cross-validation (5 folds & 3 repeats) and stratification. Be sure to save your training, testing, and folds to an appropriate directory/folder.
 
 ::: {.callout-tip icon="false"}
+
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+#| code-fold: TRUE
+#| label: ex2-task5
+
+fraud_folds <- vfold_cv(
+  fraud_train,
+  v = 5,
+  repeats = 3,
+  strata = class
+)
+
+save(fraud_folds, file = here("exercise_2", "fraud_folds.rda"))
+```
 
 :::
 
@@ -210,6 +425,7 @@ YOUR SOLUTION HERE
 For this exercise, we will be using the `rideshare` dataset^[Kaggle Uber & Lyft Dataset ([see website](https://www.kaggle.com/datasets/brllrb/uber-and-lyft-dataset-boston-ma))] found in the `\data` directory. Take a moment to read the variable definitions in `rideshare_codebook.txt`.
 
 ::: {.callout-note icon="false"}
+
 ## Prediction goal
 
 The objective is to predict the `price` of an Uber & Lyft rideshare.
@@ -218,14 +434,45 @@ The objective is to predict the `price` of an Uber & Lyft rideshare.
 
 #### Task 1
 
-Begin by loading the data and making sure that it is minimally prepared for fitting models. At minimum we should check that the data is being read in correctly, variables are being typed correctly. Re-type any variables, if needed. Remove any missingness in the **outcome variable only**. Inspect and describe the distribution of the response/target variable. 
+Begin by loading the data and making sure that it is minimally prepared for fitting models. At minimum we should check that the data is being read in correctly, variables are being typed correctly. Re-type any variables, if needed. Remove any missingness in the **outcome variable only**. Inspect and describe the distribution of the response/target variable.
 
 *Don't transform the response variable yet!*
 
 ::: {.callout-tip icon="false"}
+
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+#| code-fold: TRUE
+#| label: ex3-task1
+
+load(here("data", "rideshare.rda"))
+
+glimpse(rideshare)
+
+# Drop id and datetime (not useful predictors)
+# Retype character columns as factors
+rideshare <- rideshare |>
+  select(-id, -datetime) |>
+  mutate(across(where(is.character), as.factor))
+
+# Remove missingness in outcome only
+rideshare <- rideshare |>
+  filter(!is.na(price))
+
+# Inspect distribution of price
+ggplot(rideshare, aes(price)) +
+  geom_density() +
+  labs(
+    title = "Distribution of Rideshare Price (Untransformed)",
+    x = "Price ($)",
+    y = "Density"
+  )
+
+summary(rideshare$price)
+```
+
+The outcome variable `price` is right-skewed with a multimodal distribution, reflecting the different ride tiers offered by Uber and Lyft (e.g. shared, standard, XL, luxury). Prices range from \$2.50 to \$97.50 with a median of \$13.50 and a mean of \$16.55. The right skew and multimodal shape suggest that a normalizing transformation will be beneficial before fitting linear models.
 
 :::
 
@@ -235,22 +482,47 @@ YOUR SOLUTION HERE
 This dataset is *huge*!^[Given our computational resources and experience.] For purposes of our class, and computational resources, the ideal dataset size is between 30k-50k. Downsample the dataset to 40k observations using `seed = 1234`.
 
 ::: {.callout-tip icon="false"}
+
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+#| code-fold: TRUE
+#| label: ex3-task2
+
+set.seed(1234)
+
+rideshare_small <- rideshare |>
+  slice_sample(n = 40000)
+
+nrow(rideshare_small)
+```
 
 :::
 
 #### Task 3
 
-We are not sure the optimal transformation for `price` so will instead opt to use either a Yeo-Johnson or Box-Cox transformation (you can technically use either because there are no negative values in price). This requires finding an optimal *lambda*, which means we need to split our data first to prevent data leakage. 
+We are not sure the optimal transformation for `price` so will instead opt to use either a Yeo-Johnson or Box-Cox transformation (you can technically use either because there are no negative values in price). This requires finding an optimal *lambda*, which means we need to split our data first to prevent data leakage.
 
 Perform an initial split (80/20) of the dataset into training and testing sets using the `rsample` package. Use stratification with the default number of strata. Use `seed = 3013`.
 
 ::: {.callout-tip icon="false"}
+
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+#| code-fold: TRUE
+#| label: ex3-task3
+
+set.seed(3013)
+
+rideshare_split <- initial_split(rideshare_small, prop = 0.8, strata = price)
+
+rideshare_train <- training(rideshare_split)
+rideshare_test  <- testing(rideshare_split)
+
+nrow(rideshare_train)
+nrow(rideshare_test)
+```
 
 :::
 
@@ -260,9 +532,24 @@ YOUR SOLUTION HERE
 Fold the training data using repeated V-fold cross-validation (5 folds & 3 repeats) and stratification. Be sure to save your training, testing, and folds to an appropriate directory/folder.
 
 ::: {.callout-tip icon="false"}
+
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+#| code-fold: TRUE
+#| label: ex3-task4
+
+rideshare_folds <- vfold_cv(
+  rideshare_train,
+  v = 5,
+  repeats = 3,
+  strata = price
+)
+
+save(rideshare_train, file = here("exercise_3", "rideshare_train.rda"))
+save(rideshare_test,  file = here("exercise_3", "rideshare_test.rda"))
+save(rideshare_folds, file = here("exercise_3", "rideshare_folds.rda"))
+```
 
 :::
 
@@ -271,9 +558,25 @@ YOUR SOLUTION HERE
 Create a recipe that applies a Yeo-Johnson transformation to `price` using `step_YeoJohnson()`. Set `skip = TRUE` for this step and explain why it is necessary. Include appropriate preprocessing steps for the predictors.
 
 ::: {.callout-tip icon="false"}
+
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+#| code-fold: TRUE
+#| label: ex3-task5
+
+recipe_YJ <- recipe(price ~ ., data = rideshare_train) |>
+  step_YeoJohnson(price, skip = TRUE) |>
+  step_novel(all_nominal_predictors()) |>
+  step_dummy(all_nominal_predictors()) |>
+  step_nzv(all_numeric_predictors()) |>
+  step_corr(all_numeric_predictors()) |>
+  step_normalize(all_numeric_predictors())
+
+save(recipe_YJ, file = here("exercise_3", "recipe_YJ.rda"))
+```
+
+`skip = TRUE` is necessary because `step_YeoJohnson()` is transforming the outcome variable, not a predictor. When we call `predict()` on new data, tidymodels automatically skips steps with `skip = TRUE` — which is exactly what we want: we do not want to transform `price` in the test set automatically, because we need to inverse-transform our predictions back to the original dollar scale manually using the training lambda. If `skip = FALSE`, the transformation would be applied to the test outcome, making it impossible to compute RMSE on the original scale.
 
 :::
 
@@ -284,9 +587,30 @@ Fit a linear regression using a workflow with your recipe and folds from Tasks 5
 Is the RMSE from `collect_metrics()` meaningful here? Explain.
 
 ::: {.callout-tip icon="false"}
+
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+#| code-fold: TRUE
+#| label: ex3-task6
+
+lm_spec <- linear_reg() |>
+  set_engine("lm")
+
+lm_wflow <- workflow() |>
+  add_model(lm_spec) |>
+  add_recipe(recipe_YJ)
+
+cv_results <- fit_resamples(
+  lm_wflow,
+  resamples = rideshare_folds,
+  control   = control_resamples(save_pred = TRUE, extract = extract_recipe)
+)
+
+collect_metrics(cv_results)
+```
+
+The RMSE from collect_metrics() is not directly meaningful in practical terms. Because step_YeoJohnson() has skip = TRUE, the transformation is applied to price in each fold's analysis set (training), so the model learns to predict on the Yeo-Johnson scale. However, when tidymodels bakes the assessment set during resampling, the skip = TRUE causes the YJ transformation to be bypassed, meaning the true price values in the assessment set remain on the original dollar scale. The result is a cross-scale comparison: .pred values are in YJ-transformed units while truth is in dollars. This mismatch produces the anomalously large RMSE of 16.4, which is neither a valid YJ-scale error (those are around 0.137, as computed in Task 7) nor a valid dollar-scale error (around $2.83). 
 
 :::
 
@@ -295,10 +619,48 @@ YOUR SOLUTION HERE
 Use `.extracts` from Task 6 to retrieve the per-fold lambda values. Comment on how lambda varies across folds and repeats. Then use these per-fold lambdas along with `collect_predictions()` to compute the CV RMSE on the original `price` scale. Report the per-fold RMSE values and the mean.
 
 ::: {.callout-tip icon="false"}
+
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+#| code-fold: TRUE
+#| label: ex3-task7
 
+# extract YJ lambda per fold (step 1 in the recipe)
+fold_lambda <- cv_results |>
+  select(id, id2, .extracts) |>
+  unnest(.extracts) |>
+  mutate(
+    lambda = map_dbl(.extracts, \(x) tidy(x, number = 1) |> pull(value))
+  ) |>
+  select(id, id2, lambda)
+
+fold_lambda
+
+# inverse-transform predictions back to original price scale
+preds <- collect_predictions(cv_results) |>
+  left_join(fold_lambda, by = c("id", "id2")) |>
+  mutate(
+    pred_original = VGAM::yeo.johnson(.pred,  lambda = lambda, inverse = TRUE),
+    price_YJ      = VGAM::yeo.johnson(price, lambda = lambda)
+  )
+
+# per-fold RMSE on both scales
+cv_rmse <- preds |>
+  group_by(id, id2) |>
+  summarize(
+    rmse_original = rmse_vec(truth = price,    estimate = pred_original),
+    rmse_YJ       = rmse_vec(truth = price_YJ, estimate = .pred),
+    .groups = "drop"
+  )
+
+cv_rmse
+
+mean(cv_rmse$rmse_original)
+mean(cv_rmse$rmse_YJ)
+```
+
+The lambda values are all negative and close to zero, ranging from approximately -0.019 to -0.002 across all 15 folds and repeats. While there is some variation, all values are within a narrow band, indicating that the Yeo-Johnson transformation is stable across folds and that the estimated lambda is not sensitive to which observations are held out. The mean CV RMSE on the original price scale is $2.83, giving us a meaningful estimate of our model's expected dollar error on unseen data.
 :::
 
 #### Task 8
@@ -308,8 +670,66 @@ Fit the final model on the full training data. Extract the lambda from the fitte
 Report the RMSE on both scales and provide an appropriate visualization comparing observed to predicted values on both scales.
 
 ::: {.callout-tip icon="false"}
+
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+#| code-fold: TRUE
+#| label: ex3-task8
+
+# fit final model on full training data
+final_fit <- lm_wflow |>
+  fit(data = rideshare_train)
+
+# extract lambda from fitted recipe
+fitted_lambda <- final_fit |>
+  extract_recipe() |>
+  tidy(number = 1) |>
+  pull(value)
+
+fitted_lambda
+
+# predict on test set and inverse-transform
+test_preds <- predict(final_fit, new_data = rideshare_test) |>
+  bind_cols(rideshare_test |> select(price)) |>
+  mutate(
+    price_transformed = VGAM::yeo.johnson(price, lambda = fitted_lambda),
+    pred_original     = VGAM::yeo.johnson(.pred, lambda = fitted_lambda, inverse = TRUE)
+  )
+
+# RMSE on YJ scale
+rmse_vec(
+  truth    = test_preds$price_transformed,
+  estimate = test_preds$.pred
+)
+
+# RMSE on original price scale ($)
+rmse_vec(
+  truth    = test_preds$price,
+  estimate = test_preds$pred_original
+)
+
+# visualization: YJ scale
+ggplot(test_preds, aes(x = price_transformed, y = .pred)) +
+  geom_point(alpha = 0.2) +
+  geom_abline(color = "red", linetype = "dashed") +
+  labs(
+    title = "Observed vs. Predicted — Yeo-Johnson Scale",
+    x     = "Observed Price (YJ-transformed)",
+    y     = "Predicted Price (YJ-transformed)"
+  )
+
+# visualization: original scale
+ggplot(test_preds, aes(x = price, y = pred_original)) +
+  geom_point(alpha = 0.2) +
+  geom_abline(color = "red", linetype = "dashed") +
+  labs(
+    title = "Observed vs. Predicted — Original Scale",
+    x     = "Observed Price ($)",
+    y     = "Predicted Price ($)"
+  )
+```
+
+The test RMSE on the Yeo-Johnson scale is 0.138, which is consistent with the mean CV RMSE of 0.137, a good sign that the model is not overfitting. On the original dollar scale, the test RMSE is $2.79, meaning our predictions are off by about $2.79 on average. The observed vs. predicted plots show that the model performs well on the Yeo-Johnson scale, with predictions clustering tightly around the identity line. On the original scale, the model captures the overall trend but shows more spread at higher price points, which is expected given the multimodal and right-skewed nature of `price`.
 
 :::
